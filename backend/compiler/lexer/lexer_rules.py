@@ -4,5 +4,11 @@ KEYWORDS = {
     "if": TokenType.IF,
     "else": TokenType.ELSE,
     "while": TokenType.WHILE,
-    "let": TokenType.LET
+    "for": "FOR",
+    "print": "PRINT",
+    "true": "TRUE",
+    "false": "FALSE",
+    # support both styles (examples use var; your current parser uses let)
+    "let": TokenType.LET,
+    "var": "VAR",
 }

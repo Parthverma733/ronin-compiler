@@ -6,6 +6,7 @@ import CodeArena from './components/CodeArena.jsx';
 import InputPanel from './components/InputPanel.jsx';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts.js';
 import { RONIN_DEFAULT_CODE, RONIN_FILE_EXTENSION } from './lib/languages.js';
+import { compileRonin } from './lib/api.js';
 
 export default function App() {
   const [code, setCode] = useState(() => RONIN_DEFAULT_CODE);
@@ -21,26 +22,25 @@ export default function App() {
     return () => cancelAnimationFrame(t);
   }, []);
 
-  const simulateRun = useCallback(async () => {
+  const runCode = useCallback(async () => {
     setIsRunning(true);
     setError('');
     setOutput('');
-    await new Promise((r) => setTimeout(r, 1200));
-    const demoFail = code.includes('__DOJO_FAIL__');
-    if (demoFail) {
-      setError(
-        '⚔ BATTLE ALERT: Compilation failed — unexpected token near line boundary. Sharpen your syntax, warrior.\n\nTip: remove __DOJO_FAIL__ from your source to clear this alert.'
-      );
+    try {
+      const result = await compileRonin({ code, debug: false, run: true });
+      const outputArr = Array.isArray(result?.output) ? result.output : [];
+      const outputText =
+        outputArr.length > 0 ? outputArr.join('\n') : '(Program executed with no output.)';
+
+      setOutput(outputText);
+    } catch (e) {
+      const msg = e?.message ? String(e.message) : String(e);
+      setError(`⚔ Battle alert: ${msg}`);
       setOutput('');
-    } else {
-      setOutput(
-        input.trim()
-          ? `[stdin]\n${input}\n\n── Ronin output ──\nHello from the Ronin Compiler.\n(Connect your backend to execute real code.)`
-          : `── Ronin output ──\nHello from the Ronin Compiler.\n(Connect your backend to execute real code.)`
-      );
+    } finally {
+      setIsRunning(false);
     }
-    setIsRunning(false);
-  }, [input, code]);
+  }, [code]);
 
   const handleReset = useCallback(() => {
     setCode(RONIN_DEFAULT_CODE);
@@ -59,7 +59,7 @@ export default function App() {
   }, [code]);
 
   useKeyboardShortcuts({
-    onRun: simulateRun,
+    onRun: runCode,
     onSave: handleSave,
     onToggleInput: () => setShowInputPanel((v) => !v),
   });
@@ -79,7 +79,7 @@ export default function App() {
 
       <div className="relative z-10 flex flex-col min-h-screen">
         <Navbar
-          onRun={simulateRun}
+          onRun={runCode}
           onReset={handleReset}
           onSave={handleSave}
           isRunning={isRunning}

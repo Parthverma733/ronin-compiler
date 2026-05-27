@@ -49,7 +49,8 @@ class Lexer:
                     return Token("EOF", "EOF", self.line_no, self.column)
                 case 0:
                     c = self.next_char()
-                    if c == " " or c == "\t" or c == "\n":
+                    # Treat Windows CRLF (\r\n) safely: ignore '\r' and count '\n' as newline.
+                    if c == " " or c == "\t" or c == "\n" or c == "\r":
                         self.state = 0
                         self.lexbeg += 1
                         if c == "\n":
@@ -63,6 +64,12 @@ class Lexer:
                         self.state = 5
                     elif c == "=":
                         self.state = 8
+                    elif c == "!":
+                        self.state = 27
+                    elif c == "&":
+                        self.state = 29
+                    elif c == "|":
+                        self.state = 31
                     elif c.isalpha():
                         self.state = 10
                     elif c.isdigit():
@@ -206,6 +213,42 @@ class Lexer:
                     lexeme = self.code[self.lexbeg : self.fwdptr]
                     self.lexbeg = self.fwdptr
                     return Token("string", lexeme, self.line_no, self.column)
+                case 27:
+                    # ! or !=
+                    c = self.next_char()
+                    if c == "=":
+                        self.state = 28
+                    else:
+                        self.state = 0
+                        self.retract()
+                        self.lexbeg = self.fwdptr
+                        return Token("unop", "!", self.line_no, self.column)
+                    continue
+                case 28:
+                    self.lexbeg = self.fwdptr
+                    return Token("relop", "!=", self.line_no, self.column)
+                case 29:
+                    # &&
+                    c = self.next_char()
+                    if c == "&":
+                        self.state = 30
+                    else:
+                        self.state = -1
+                    continue
+                case 30:
+                    self.lexbeg = self.fwdptr
+                    return Token("logop", "&&", self.line_no, self.column)
+                case 31:
+                    # ||
+                    c = self.next_char()
+                    if c == "|":
+                        self.state = 32
+                    else:
+                        self.state = -1
+                    continue
+                case 32:
+                    self.lexbeg = self.fwdptr
+                    return Token("logop", "||", self.line_no, self.column)
         # EOF fallback
         return Token("EOF", "EOF", self.line_no, self.column)
                 
